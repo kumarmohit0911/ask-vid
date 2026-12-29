@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     chunk_size: int = 1000
     chunk_overlap: int = 200
     retrieval_k: int = 4
+    testset_size: int = 5
+    evaluation_chunk_count: int = 10
+    evaluation_results_dir: Path = PROJECT_ROOT / "evaluation_results"
     transcript_dir: Path = PROJECT_ROOT / "data" / "transcripts"
     vector_db_dir: Path = PROJECT_ROOT / "vector_db"
 

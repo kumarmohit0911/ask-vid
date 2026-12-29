@@ -7,6 +7,7 @@ from src.processing.text_splitter import split_transcript
 from src.retrieval.retriever import create_retriever
 from src.utils.helpers import is_api_key_configured
 from src.vectorstore.faiss_store import build_vector_store, load_vector_store
+from src.evaluation.pipeline import evaluate_video
 
 
 def main() -> None:
@@ -35,5 +36,32 @@ def main() -> None:
             retriever = create_retriever(vector_store)
             answer = AskVidChain(retriever).answer(question)
             st.markdown(answer)
+        except Exception as exc:
+            st.error(str(exc))
+
+    if st.button("Run RAG evaluation") and video_url:
+        try:
+            video_id = extract_video_id(video_url)
+            with st.spinner("Generating testset and evaluating the RAG pipeline..."):
+                testset_df, results_df = evaluate_video(video_id)
+
+            st.subheader("Generated testset")
+            st.dataframe(testset_df, use_container_width=True)
+
+            st.subheader("Evaluation results")
+            st.dataframe(results_df, use_container_width=True)
+
+            metric_columns = [
+                column
+                for column in results_df.columns
+                if column in {"faithfulness", "context_recall"}
+                or "factual_correctness" in column.lower()
+            ]
+            if metric_columns:
+                st.subheader("Metric averages")
+                st.dataframe(
+                    results_df[metric_columns].mean(numeric_only=True).to_frame("average"),
+                    use_container_width=True,
+                )
         except Exception as exc:
             st.error(str(exc))

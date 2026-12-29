@@ -26,15 +26,22 @@ class AskVidChain:
         )
 
     def answer(self, question: str) -> str:
+        answer, _ = self.answer_with_context(question)
+        return answer
+
+    def answer_with_context(self, question: str) -> tuple[str, list[str]]:
         documents = self.retriever.invoke(question)
         context = "\n\n".join(document.page_content for document in documents)
         final_prompt = self.prompt.invoke({"context": context, "question": question})
         response = self.llm.invoke(final_prompt)
 
         if isinstance(response.content, list):
-            return "\n".join(
+            answer = "\n".join(
                 part.get("text", "")
                 for part in response.content
                 if isinstance(part, dict)
             )
-        return str(response.content)
+        else:
+            answer = str(response.content)
+
+        return answer, [document.page_content for document in documents]
